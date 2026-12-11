@@ -78,7 +78,7 @@ Popup 以 `chrome.runtime.getManifest().version` 顯示目前版號。若讀不�
 2. 執行 `scripts/verify-release-version.mjs`，確認 `package.json` 與 `public/manifest.json` 版號一致。若是 tag 觸發，`GITHUB_REF_NAME` 必須等於 `v<version>`。
 3. 執行 `pnpm run typecheck`、`pnpm run test`、`pnpm run zip`。
 4. 用 `gh` 建立或更新 GitHub Release，並附上 `c2c-price-filter-v<version>.zip`。Release 已存在時改為 `gh release upload --clobber`。
-5. 當 `CHROME_EXTENSION_ID`、`CHROME_CLIENT_ID`、`CHROME_CLIENT_SECRET`、`CHROME_REFRESH_TOKEN` 四個 Secrets 都有設定時，才執行 `npx --yes chrome-webstore-upload-cli@3.5.0 upload --source c2c-price-filter-v<version>.zip --auto-publish`，上傳 Chrome Web Store 並送審。這版 CLI 會把 `--auto-publish` 當成上傳後送審。Secrets 對應到 `EXTENSION_ID`、`CLIENT_ID`、`CLIENT_SECRET`、`REFRESH_TOKEN`，只透過環境變數傳遞，不會寫進日誌。
+5. 上傳 Chrome Web Store 的步驟會把 `CHROME_EXTENSION_ID`、`CHROME_CLIENT_ID`、`CHROME_CLIENT_SECRET`、`CHROME_REFRESH_TOKEN` 放進環境變數。四個都有值時才執行 `npx --yes chrome-webstore-upload-cli@3.5.0 upload --source c2c-price-filter-v<version>.zip --auto-publish` 並送審；任一未設定就跳過，不讓這個選配步驟失敗。GitHub Actions 不能在 `if` 條件裡讀取 `secrets`，所以改在步驟內判斷，且不會把密鑰寫進日誌。這版 CLI 會把 `--auto-publish` 當成上傳後送審。環境變數名稱是 `EXTENSION_ID`、`CLIENT_ID`、`CLIENT_SECRET`、`REFRESH_TOKEN`。
 
 `manifest.json` 不設定自訂 `update_url`。Chrome Web Store 不接受已上架擴充功能自帶更新網址；寫入這個欄位會無法送審，商店也無法代為自動更新。因此：
 
