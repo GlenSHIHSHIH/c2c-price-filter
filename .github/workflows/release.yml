@@ -1,0 +1,84 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10.28.0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Verify versions
+        run: node scripts/verify-release-version.mjs
+
+      - name: Typecheck
+        run: pnpm run typecheck
+
+      - name: Test
+        run: pnpm run test
+
+      - name: Pack extension zip
+        run: pnpm run zip
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          VERSION="$(node -p "require('./package.json').version")"
+          ASSET="c2c-price-filter-v${VERSION}.zip"
+          if [[ ! -f "${ASSET}" ]]; then
+            echo "Release asset not found: ${ASSET}"
+            exit 1
+          fi
+          if [[ "${GITHUB_REF_TYPE}" == "tag" ]]; then
+            TAG="${GITHUB_REF_NAME}"
+          else
+            TAG="v${VERSION}"
+          fi
+          if gh release view "${TAG}" >/dev/null 2>&1; then
+            gh release upload "${TAG}" "${ASSET}" --clobber
+          else
+            node scripts/write-release-notes.mjs "${VERSION}"
+            gh release create "${TAG}" "${ASSET}" --title "${TAG}" --notes-file release-notes.md
+          fi
+
+      - name: Upload to Chrome Web Store
+        if: ${{ secrets.CHROME_EXTENSION_ID != '' && secrets.CHROME_CLIENT_ID != '' && secrets.CHROME_CLIENT_SECRET != '' && secrets.CHROME_REFRESH_TOKEN != '' }}
+        env:
+          EXTENSION_ID: ${{ secrets.CHROME_EXTENSION_ID }}
+          CLIENT_ID: ${{ secrets.CHROME_CLIENT_ID }}
+          CLIENT_SECRET: ${{ secrets.CHROME_CLIENT_SECRET }}
+          REFRESH_TOKEN: ${{ secrets.CHROME_REFRESH_TOKEN }}
+        run: |
+          set -euo pipefail
+          if [[ -z "${EXTENSION_ID}" || -z "${CLIENT_ID}" || -z "${CLIENT_SECRET}" || -z "${REFRESH_TOKEN}" ]]; then
+            echo "Chrome Web Store secrets are incomplete. Skipping upload."
+            exit 0
+          fi
+          VERSION="$(node -p "require('./package.json').version")"
+          # CLI v3 honors `upload --auto-publish` and the four env vars above.
+          # CLI v4 ignores --auto-publish and also requires PUBLISHER_ID.
+          npx --yes chrome-webstore-upload-cli@3.5.0 upload --source "c2c-price-filter-v${VERSION}.zip" --auto-publish
