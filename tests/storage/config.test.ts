@@ -56,7 +56,7 @@ describe('filter config storage', () => {
       minPrice: -8,
       maxPrice: 5,
       displayMode: 'hidden',
-      platforms: { carousell: false, shopee: true, facebook_marketplace: true },
+      platforms: { carousell: false, shopee: true, facebook_marketplace: true, coupang: false },
     })
 
     expect(saved.minPrice).toBe(0)
@@ -64,34 +64,48 @@ describe('filter config storage', () => {
     expect(saved.displayMode).toBe('hidden')
     expect(saved.platforms.carousell).toBe(false)
     expect(saved.platforms.shopee).toBe(true)
+    expect(saved.platforms.coupang).toBe(false)
+    expect(saved.locale).toBe('auto')
+    expect(saved.fontSize).toBe(13)
     await expect(loadFilterConfig()).resolves.toEqual(saved)
     expect(seen).toEqual([saved])
+
+    const localeSaved = await saveFilterConfig({ locale: 'pt-BR' })
+    expect(localeSaved.locale).toBe('pt-BR')
+    await expect(loadFilterConfig()).resolves.toEqual(localeSaved)
 
     unsubscribe()
     expect(listeners.size).toBe(0)
     await saveFilterConfig({ enabled: false })
-    expect(seen).toEqual([saved])
+    expect(seen).toEqual([saved, localeSaved])
   })
 
   it('沒有 Chrome API 時改用記憶體，且非法輸入會回到預設', async () => {
     vi.stubGlobal('chrome', undefined)
-    const saved = await saveFilterConfig({ maxListingsPerSeller: 1, soldMaxDays: 9 })
-    await expect(loadFilterConfig()).resolves.toMatchObject({ maxListingsPerSeller: 1, soldMaxDays: 9 })
+    const saved = await saveFilterConfig({ maxListingsPerSeller: 1, soldMaxDays: 9, locale: 'ja' })
+    await expect(loadFilterConfig()).resolves.toMatchObject({ maxListingsPerSeller: 1, soldMaxDays: 9, locale: 'ja' })
 
     const normalized = normalizeFilterConfig({
       displayMode: 'nope',
       minPrice: '12.6',
       maxPrice: 3,
+      fontSize: 25,
+      locale: 'xx-INVALID',
       platforms: { shopee: false },
     })
     expect(normalized.displayMode).toBe('dimmed')
     expect(normalized.minPrice).toBe(13)
     expect(normalized.maxPrice).toBe(13)
+    expect(normalized.fontSize).toBe(20)
+    expect(normalized.locale).toBe('auto')
     expect(normalized.platforms).toEqual({
       carousell: true,
       shopee: false,
       facebook_marketplace: true,
+      coupang: true,
     })
+    expect(DEFAULT_FILTER_CONFIG.platforms.coupang).toBe(true)
     expect(saved.maxListingsPerSeller).toBe(1)
+    expect(DEFAULT_FILTER_CONFIG.locale).toBe('auto')
   })
 })

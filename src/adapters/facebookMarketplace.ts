@@ -4,7 +4,6 @@ import { buildListing, climbToCard, collectAnchors, getPageBannerMount } from '.
 /** Facebook Marketplace 頁面轉接器 */
 export const facebookMarketplaceAdapter: PlatformAdapter = {
   platformId: 'facebook_marketplace',
-  displayName: 'Facebook Marketplace',
   matches(url: URL): boolean {
     const host = url.hostname.toLowerCase()
     const isHost = host === 'www.facebook.com' || host === 'm.facebook.com'

@@ -9,7 +9,6 @@ interface ShopeeIdentity {
 /** 蝦皮購物頁面轉接器 */
 export const shopeeAdapter: PlatformAdapter = {
   platformId: 'shopee',
-  displayName: '蝦皮購物',
   matches(url: URL): boolean {
     const host = url.hostname.toLowerCase()
     return host === 'shopee.tw' || host.endsWith('.shopee.tw')

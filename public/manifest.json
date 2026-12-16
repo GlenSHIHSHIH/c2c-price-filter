@@ -1,11 +1,12 @@
 {
   "manifest_version": 3,
-  "name": "C2C 價格過濾",
-  "description": "在旋轉拍賣、蝦皮與 Facebook Marketplace 過濾異常價格、過期已售出與洗版商品。",
-  "version": "0.1.0",
+  "default_locale": "en",
+  "name": "__MSG_extName__",
+  "description": "__MSG_extDescription__",
+  "version": "0.2.0",
   "permissions": ["storage", "activeTab"],
   "action": {
-    "default_title": "C2C 價格過濾",
+    "default_title": "__MSG_actionTitle__",
     "default_popup": "popup/index.html",
     "default_icon": {
       "16": "icons/icon16.png",
@@ -25,7 +26,9 @@
         "https://carousell.com/*",
         "https://shopee.tw/*",
         "https://www.facebook.com/marketplace*",
-        "https://m.facebook.com/marketplace*"
+        "https://m.facebook.com/marketplace*",
+        "https://www.tw.coupang.com/*",
+        "https://tw.coupang.com/*"
       ],
       "js": ["content.js"],
       "run_at": "document_idle"

@@ -1,4 +1,5 @@
 import type { EvaluationResult, FilterConfig, FilterReason, FilteredListing, ListingItem } from '../types'
+import { resolveLocale, t, type LocaleId } from '../i18n'
 import { isPlaceholderPrice } from './priceParser'
 import { calculatePriceStats, percentileInclusive } from './statsCalculator'
 
@@ -7,19 +8,32 @@ export function evaluateListings(
   items: readonly ListingItem[],
   config: FilterConfig,
 ): EvaluationResult {
+  const locale = resolveLocale(config.locale)
   const occurrences = new Map<string, number>()
   const drafts: FilteredListing[] = items.map((item, index) => {
     const reasons: FilterReason[] = []
     const price = finitePrice(item.price)
     if (price !== null) {
       if (price < config.minPrice) {
-        reasons.push(createReason('price_too_low', '價格過低', `低於最低價 ${config.minPrice}`))
+        reasons.push(
+          createReason(
+            'price_too_low',
+            t(locale, 'reasonPriceTooLow'),
+            t(locale, 'reasonPriceTooLowDetail', { min: config.minPrice }),
+          ),
+        )
       }
       if (price > config.maxPrice) {
-        reasons.push(createReason('price_too_high', '價格過高', `高於最高價 ${config.maxPrice}`))
+        reasons.push(
+          createReason(
+            'price_too_high',
+            t(locale, 'reasonPriceTooHigh'),
+            t(locale, 'reasonPriceTooHighDetail', { max: config.maxPrice }),
+          ),
+        )
       }
       if (isPlaceholderPrice(price)) {
-        reasons.push(createReason('price_placeholder', '假價格'))
+        reasons.push(createReason('price_placeholder', t(locale, 'reasonPlaceholderPrice')))
       }
     }
 
@@ -27,7 +41,7 @@ export function evaluateListings(
       const staleByAge = item.listedDaysAgo !== null && item.listedDaysAgo > config.soldMaxDays
       const staleWithoutDate = item.listedDaysAgo === null && config.filterSoldWithoutDate
       if (staleByAge || staleWithoutDate) {
-        reasons.push(createReason('sold_stale', '已售出'))
+        reasons.push(createReason('sold_stale', t(locale, 'reasonSoldStale')))
       }
     }
 
@@ -36,7 +50,11 @@ export function evaluateListings(
     occurrences.set(sellerKey, sellerOccurrence)
     if (sellerOccurrence > config.maxListingsPerSeller) {
       reasons.push(
-        createReason('seller_spam', `洗版 #${sellerOccurrence}`, `超過同賣家上限 ${config.maxListingsPerSeller}`),
+        createReason(
+          'seller_spam',
+          t(locale, 'reasonSellerSpam', { n: sellerOccurrence }),
+          t(locale, 'reasonSellerSpamDetail', { max: config.maxListingsPerSeller }),
+        ),
       )
     }
 
@@ -48,14 +66,18 @@ export function evaluateListings(
     }
   })
 
-  const listings = applyIqrOutliers(drafts, config)
+  const listings = applyIqrOutliers(drafts, config, locale)
   return {
     listings,
     stats: calculatePriceStats(listings),
   }
 }
 
-function applyIqrOutliers(listings: readonly FilteredListing[], config: FilterConfig): readonly FilteredListing[] {
+function applyIqrOutliers(
+  listings: readonly FilteredListing[],
+  config: FilterConfig,
+  locale: LocaleId,
+): readonly FilteredListing[] {
   if (!config.enableIqrOutlier) return listings
 
   const sample = listings.filter((listing) => !listing.isFiltered && finitePrice(listing.item.price) !== null)
@@ -89,7 +111,11 @@ function applyIqrOutliers(listings: readonly FilteredListing[], config: FilterCo
       isFiltered: true,
       reasons: [
         ...listing.reasons,
-        createReason('price_outlier', '價格離群', `超出 ${Math.round(lower)}–${Math.round(upper)}`),
+        createReason(
+          'price_outlier',
+          t(locale, 'reasonPriceOutlier'),
+          t(locale, 'reasonPriceOutlierDetail', { lower: Math.round(lower), upper: Math.round(upper) }),
+        ),
       ],
     }
   })

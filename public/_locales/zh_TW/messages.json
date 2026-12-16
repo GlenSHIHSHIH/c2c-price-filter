@@ -1,0 +1,14 @@
+{
+  "extName": {
+    "message": "C2C 價格過濾",
+    "description": "Extension name shown in Chrome Web Store and extension management."
+  },
+  "extDescription": {
+    "message": "在旋轉拍賣、蝦皮購物、Facebook Marketplace 與 Coupang 酷澎過濾異常價格、過期已售出與同賣家洗版商品。",
+    "description": "Extension summary shown in Chrome Web Store."
+  },
+  "actionTitle": {
+    "message": "C2C 價格過濾",
+    "description": "Tooltip for the browser toolbar action button."
+  }
+}

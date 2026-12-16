@@ -12,7 +12,7 @@ describe('evaluateListings', () => {
         testListing({ id: 'normal', price: 1200, sellerId: 'seller-d' }),
         testListing({ id: 'unknown', price: null, sellerId: 'seller-e' }),
       ],
-      testConfig(),
+      testConfig({ locale: 'zh-TW' }),
     )
 
     expect(result.listings.map((listing) => listing.item.id)).toEqual([
@@ -41,7 +41,7 @@ describe('evaluateListings', () => {
       testListing({ id: 'undated', isSold: true, listedDaysAgo: null, price: 300, sellerId: 's3' }),
       testListing({ id: 'active', isSold: false, listedDaysAgo: 30, price: 300, sellerId: 's4' }),
     ]
-    const filtered = evaluateListings(items, testConfig())
+    const filtered = evaluateListings(items, testConfig({ locale: 'zh-TW' }))
     expect(filtered.listings.find((listing) => listing.item.id === 'fresh-sold')?.isFiltered).toBe(false)
     expect(filtered.listings.find((listing) => listing.item.id === 'old-sold')?.reasons[0]?.code).toBe('sold_stale')
     expect(filtered.listings.find((listing) => listing.item.id === 'old-sold')?.reasons[0]?.label).toBe('已售出')
@@ -60,7 +60,7 @@ describe('evaluateListings', () => {
         testListing({ id: 'a3', sellerId: 'shop', price: 240 }),
         testListing({ id: 'a4', sellerId: 'shop', price: 260 }),
       ],
-      testConfig({ maxListingsPerSeller: 3 }),
+      testConfig({ maxListingsPerSeller: 3, locale: 'zh-TW' }),
     )
 
     expect(result.listings.map((listing) => listing.sellerOccurrence)).toEqual([1, 2, 3, 4])
@@ -95,7 +95,7 @@ describe('evaluateListings', () => {
     const prices = [100, 110, 120, 130, 140, 10000]
     const result = evaluateListings(
       prices.map((price, index) => testListing({ id: `p${index}`, price, sellerId: `seller-${index}` })),
-      testConfig(),
+      testConfig({ locale: 'zh-TW' }),
     )
     const outlier = result.listings[5]
     expect(outlier?.isFiltered).toBe(true)
@@ -114,7 +114,7 @@ describe('evaluateListings', () => {
       [100, 110, 120, 10000].map((price, index) =>
         testListing({ id: `n${index}`, price, sellerId: `seller-${index}` }),
       ),
-      testConfig(),
+      testConfig({ locale: 'zh-TW' }),
     )
     expect(tooSmall.listings.every((listing) => !listing.isFiltered)).toBe(true)
 
@@ -133,8 +133,46 @@ describe('evaluateListings', () => {
       [100, 100, 100, 100, 100].map((price, index) =>
         testListing({ id: `same-${index}`, price, sellerId: `seller-${index}` }),
       ),
-      testConfig(),
+      testConfig({ locale: 'zh-TW' }),
     )
     expect(result.listings.every((listing) => !listing.isFiltered)).toBe(true)
+  })
+
+  it('依 config.locale 產出對應語系的過濾原因標籤與細節', () => {
+    const result = evaluateListings(
+      [
+        testListing({ id: 'low', price: 5, sellerId: 's1' }),
+        testListing({ id: 'high', price: 200000, sellerId: 's2' }),
+        testListing({ id: 'placeholder', price: 99999, sellerId: 's3' }),
+        testListing({ id: 'sold', isSold: true, listedDaysAgo: 10, price: 300, sellerId: 's4' }),
+        testListing({ id: 'spam1', sellerId: 'spammer', price: 300 }),
+        testListing({ id: 'spam2', sellerId: 'spammer', price: 310 }),
+      ],
+      testConfig({ locale: 'en', maxListingsPerSeller: 1 }),
+    )
+
+    expect(result.listings[0]?.reasons[0]).toEqual({
+      code: 'price_too_low',
+      label: 'Price too low',
+      detail: 'Below minimum price 10',
+    })
+    expect(result.listings[1]?.reasons[0]).toEqual({
+      code: 'price_too_high',
+      label: 'Price too high',
+      detail: 'Above maximum price 99999',
+    })
+    expect(result.listings[2]?.reasons[0]).toEqual({
+      code: 'price_placeholder',
+      label: 'Placeholder price',
+    })
+    expect(result.listings[3]?.reasons[0]).toEqual({
+      code: 'sold_stale',
+      label: 'Sold',
+    })
+    expect(result.listings[5]?.reasons[0]).toEqual({
+      code: 'seller_spam',
+      label: 'Spam #2',
+      detail: 'Exceeds per-seller limit 1',
+    })
   })
 })

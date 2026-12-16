@@ -8,6 +8,9 @@ const TRUSTED_RELEASE_URL_PREFIX = 'https://github.com/GlenSHIHSHIH/c2c-price-fi
 const RELEASE_CHECK_TIMEOUT_MS = 8000
 const SEMVER_PATTERN = /^[vV]?(\d+)\.(\d+)\.(\d+)$/
 
+/** 檢查更新失敗原因 */
+export type UpdateCheckErrorCode = 'http_error' | 'invalid_payload' | 'invalid_version' | 'timeout' | 'network'
+
 export type UpdateCheckResult =
   | {
       status: 'up_to_date'
@@ -23,7 +26,10 @@ export type UpdateCheckResult =
     }
   | {
       status: 'error'
-      message: string
+      /** 穩定錯誤代碼，由 Popup 依語系轉成顯示文字 */
+      errorCode: UpdateCheckErrorCode
+      /** errorCode 為 http_error 時的 HTTP 狀態碼 */
+      httpStatus?: number
       releaseUrl: string
     }
 
@@ -81,7 +87,8 @@ export async function checkLatestRelease(
     if (!response.ok) {
       return {
         status: 'error',
-        message: `無法取得最新版本（HTTP ${response.status}）`,
+        errorCode: 'http_error',
+        httpStatus: response.status,
         releaseUrl: GITHUB_RELEASES_PAGE_URL,
       }
     }
@@ -92,7 +99,7 @@ export async function checkLatestRelease(
     } catch {
       return {
         status: 'error',
-        message: '無法讀取版本資訊',
+        errorCode: 'invalid_payload',
         releaseUrl: GITHUB_RELEASES_PAGE_URL,
       }
     }
@@ -101,7 +108,7 @@ export async function checkLatestRelease(
     if (release === null || parseSemver(currentVersion) === null) {
       return {
         status: 'error',
-        message: '無法比對版本號碼',
+        errorCode: 'invalid_version',
         releaseUrl: resolveReleaseUrl(release?.htmlUrl),
       }
     }
@@ -110,7 +117,7 @@ export async function checkLatestRelease(
     if (latestParsed === null) {
       return {
         status: 'error',
-        message: '無法比對版本號碼',
+        errorCode: 'invalid_version',
         releaseUrl: resolveReleaseUrl(release.htmlUrl),
       }
     }
@@ -135,7 +142,7 @@ export async function checkLatestRelease(
   } catch (error) {
     return {
       status: 'error',
-      message: isAbortError(error) ? '檢查更新逾時，請稍後再試' : '無法連線到 GitHub，請檢查網路後再試',
+      errorCode: isAbortError(error) ? 'timeout' : 'network',
       releaseUrl: GITHUB_RELEASES_PAGE_URL,
     }
   } finally {

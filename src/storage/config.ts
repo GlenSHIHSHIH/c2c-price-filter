@@ -1,8 +1,9 @@
+import { isLocalePreference, type LocalePreference } from '../i18n'
 import type { FilterConfig, FilterDisplayMode } from '../types'
 
 const STORAGE_KEY = 'c2cPriceFilterConfig'
 
-/** 過濾設定預設值。enabled 預設開啟，各平台預設套用。 */
+/** 過濾設定預設值。enabled 預設開啟，各平台預設套用，語系預設跟隨瀏覽器。 */
 export const DEFAULT_FILTER_CONFIG: FilterConfig = {
   enabled: true,
   displayMode: 'dimmed',
@@ -12,11 +13,14 @@ export const DEFAULT_FILTER_CONFIG: FilterConfig = {
   soldMaxDays: 3,
   filterSoldWithoutDate: true,
   maxListingsPerSeller: 3,
+  fontSize: 13,
   platforms: {
     carousell: true,
     shopee: true,
     facebook_marketplace: true,
+    coupang: true,
   },
+  locale: 'auto',
 }
 
 let memoryConfig = cloneFilterConfig(DEFAULT_FILTER_CONFIG)
@@ -44,6 +48,12 @@ export function normalizeFilterConfig(input: unknown): FilterConfig {
       1,
       100,
     ),
+    fontSize: readBoundedNumber(
+      source.fontSize,
+      DEFAULT_FILTER_CONFIG.fontSize,
+      11,
+      20,
+    ),
     platforms: {
       carousell: readBoolean(platformsInput.carousell, DEFAULT_FILTER_CONFIG.platforms.carousell),
       shopee: readBoolean(platformsInput.shopee, DEFAULT_FILTER_CONFIG.platforms.shopee),
@@ -51,7 +61,9 @@ export function normalizeFilterConfig(input: unknown): FilterConfig {
         platformsInput.facebook_marketplace,
         DEFAULT_FILTER_CONFIG.platforms.facebook_marketplace,
       ),
+      coupang: readBoolean(platformsInput.coupang, DEFAULT_FILTER_CONFIG.platforms.coupang),
     },
+    locale: readLocale(source.locale),
   }
 }
 
@@ -131,6 +143,10 @@ function cloneFilterConfig(config: FilterConfig): FilterConfig {
 
 function readDisplayMode(value: unknown): FilterDisplayMode {
   return value === 'hidden' || value === 'dimmed' ? value : DEFAULT_FILTER_CONFIG.displayMode
+}
+
+function readLocale(value: unknown): LocalePreference {
+  return isLocalePreference(value) ? value : DEFAULT_FILTER_CONFIG.locale
 }
 
 function readBoolean(value: unknown, fallback: boolean): boolean {

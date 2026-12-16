@@ -1,0 +1,14 @@
+{
+  "extName": {
+    "message": "Filtro de Preços C2C",
+    "description": "Extension name shown in Chrome Web Store and extension management."
+  },
+  "extDescription": {
+    "message": "Filtra preços anormais, itens vendidos antigos e spam de vendedores na Carousell, Shopee, Facebook Marketplace e Coupang.",
+    "description": "Extension summary shown in Chrome Web Store."
+  },
+  "actionTitle": {
+    "message": "Filtro de Preços C2C",
+    "description": "Tooltip for the browser toolbar action button."
+  }
+}

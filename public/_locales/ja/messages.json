@@ -1,0 +1,14 @@
+{
+  "extName": {
+    "message": "C2C 価格フィルター",
+    "description": "Extension name shown in Chrome Web Store and extension management."
+  },
+  "extDescription": {
+    "message": "Carousell・Shopee・Facebook Marketplace・Coupang で異常価格、古い売り切れ商品、大量出品スパムを除外します。",
+    "description": "Extension summary shown in Chrome Web Store."
+  },
+  "actionTitle": {
+    "message": "C2C 価格フィルター",
+    "description": "Tooltip for the browser toolbar action button."
+  }
+}

@@ -133,7 +133,8 @@ describe('checkLatestRelease', () => {
 
     await expect(checkLatestRelease('0.1.0', fetchImpl as typeof fetch)).resolves.toEqual({
       status: 'error',
-      message: '無法取得最新版本（HTTP 404）',
+      errorCode: 'http_error',
+      httpStatus: 404,
       releaseUrl: GITHUB_RELEASES_PAGE_URL,
     })
   })
@@ -145,7 +146,7 @@ describe('checkLatestRelease', () => {
 
     await expect(checkLatestRelease('0.1.0', fetchImpl as typeof fetch)).resolves.toEqual({
       status: 'error',
-      message: '無法連線到 GitHub，請檢查網路後再試',
+      errorCode: 'network',
       releaseUrl: GITHUB_RELEASES_PAGE_URL,
     })
   })
@@ -216,7 +217,7 @@ describe('checkLatestRelease', () => {
 
     await expect(pending).resolves.toEqual({
       status: 'error',
-      message: '檢查更新逾時，請稍後再試',
+      errorCode: 'timeout',
       releaseUrl: GITHUB_RELEASES_PAGE_URL,
     })
   })

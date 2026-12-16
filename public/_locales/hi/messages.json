@@ -1,0 +1,14 @@
+{
+  "extName": {
+    "message": "C2C मूल्य फ़िल्टर",
+    "description": "Extension name shown in Chrome Web Store and extension management."
+  },
+  "extDescription": {
+    "message": "Carousell, Shopee, Facebook Marketplace और Coupang पर असामान्य कीमतें, पुराने बिके आइटम और विक्रेता स्पैम फ़िल्टर करें।",
+    "description": "Extension summary shown in Chrome Web Store."
+  },
+  "actionTitle": {
+    "message": "C2C मूल्य फ़िल्टर",
+    "description": "Tooltip for the browser toolbar action button."
+  }
+}

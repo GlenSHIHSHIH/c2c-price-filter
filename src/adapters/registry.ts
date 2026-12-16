@@ -1,5 +1,6 @@
 import type { PlatformAdapter } from '../types'
 import { carousellAdapter } from './carousell'
+import { coupangAdapter } from './coupang'
 import { facebookMarketplaceAdapter } from './facebookMarketplace'
 import { shopeeAdapter } from './shopee'
 
@@ -8,6 +9,7 @@ export const platformAdapters: readonly PlatformAdapter[] = [
   carousellAdapter,
   shopeeAdapter,
   facebookMarketplaceAdapter,
+  coupangAdapter,
 ]
 
 /** 依網址解析對應的平台轉接器；非目標網站時回傳 null。 */

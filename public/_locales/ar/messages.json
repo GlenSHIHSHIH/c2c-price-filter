@@ -1,0 +1,14 @@
+{
+  "extName": {
+    "message": "مرشّح أسعار C2C",
+    "description": "Extension name shown in Chrome Web Store and extension management."
+  },
+  "extDescription": {
+    "message": "تصفية الأسعار الشاذة والمُباع القديم وإعلانات البائعين المزعجة في Carousell وShopee وFacebook Marketplace وCoupang.",
+    "description": "Extension summary shown in Chrome Web Store."
+  },
+  "actionTitle": {
+    "message": "مرشّح أسعار C2C",
+    "description": "Tooltip for the browser toolbar action button."
+  }
+}

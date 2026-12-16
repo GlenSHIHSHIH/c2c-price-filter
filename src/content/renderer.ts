@@ -1,4 +1,5 @@
 import type { FilterConfig, FilterDisplayMode, FilteredListing, PriceStats } from '../types'
+import { isRtl, resolveLocale, t, type LocaleId } from '../i18n'
 import { EXTENSION_UI_ATTR } from './constants'
 
 /** 統計橫幅的渲染參數 */
@@ -9,7 +10,7 @@ export interface RenderBannerParams {
   readonly stats: PriceStats
   /** 目前過濾設定 */
   readonly config: FilterConfig
-  /** 平台顯示名稱 */
+  /** 平台顯示名稱，應已依 config.locale 在地化 */
   readonly platformName?: string
   /** 是否暫時顯示全部商品 */
   readonly showAll?: boolean
@@ -17,6 +18,8 @@ export interface RenderBannerParams {
   readonly onToggleDisplayMode?: () => void
   /** 暫時顯示全部或恢復過濾 */
   readonly onToggleShowAll?: () => void
+  /** 開啟設定視窗 */
+  readonly onOpenSettings?: () => void
 }
 
 /** 商品卡片過濾效果的套用參數 */
@@ -25,6 +28,10 @@ export interface ApplyCardEffectsParams {
   readonly listings: readonly FilteredListing[]
   /** 被過濾商品的呈現方式 */
   readonly displayMode: FilterDisplayMode
+  /** 徽章文字使用的語系，用於串接多個原因；未提供時跟隨瀏覽器語言 */
+  readonly locale?: LocaleId
+  /** UI 字型大小 */
+  readonly fontSize?: number
 }
 
 const PREV_OPACITY = 'data-c2c-pf-prev-opacity'
@@ -34,6 +41,7 @@ const STYLED_ATTR = 'data-c2c-pf-styled'
 
 /** 在掛載點渲染或更新統計橫幅。 */
 export function renderBanner(params: RenderBannerParams): void {
+  const locale = resolveLocale(params.config.locale)
   const host = ensureBannerHost(params.mountTarget)
   const shadow = host.shadowRoot ?? host.attachShadow({ mode: 'open' })
   shadow.replaceChildren()
@@ -42,6 +50,9 @@ export function renderBanner(params: RenderBannerParams): void {
   style.textContent = BANNER_STYLE
   const panel = document.createElement('section')
   panel.className = 'panel'
+  panel.lang = locale
+  panel.dir = isRtl(locale) ? 'rtl' : 'ltr'
+  panel.style.fontSize = `${params.config.fontSize}px`
 
   if (params.platformName) {
     const platform = document.createElement('p')
@@ -52,19 +63,20 @@ export function renderBanner(params: RenderBannerParams): void {
 
   const summary = document.createElement('p')
   summary.className = 'summary'
-  summary.textContent = formatSummary(params.stats)
+  summary.textContent = formatSummary(params.stats, locale)
   panel.append(summary)
 
   const actions = document.createElement('div')
   actions.className = 'actions'
   actions.append(
-    createButton('toggle-display-mode', '切換半透明/隱藏', params.onToggleDisplayMode),
+    createButton('toggle-display-mode', t(locale, 'bannerToggleDisplayMode'), params.onToggleDisplayMode),
     createButton(
       'toggle-show-all',
-      params.showAll ? '恢復過濾' : '暫時顯示全部',
+      t(locale, params.showAll ? 'bannerRestoreFilter' : 'bannerShowAll'),
       params.onToggleShowAll,
       params.showAll === true,
     ),
+    createButton('open-settings', t(locale, 'bannerSettings'), params.onOpenSettings),
   )
   panel.append(actions)
   shadow.append(style, panel)
@@ -72,6 +84,9 @@ export function renderBanner(params: RenderBannerParams): void {
 
 /** 依評估結果對商品卡片套用淡化或隱藏。 */
 export function applyCardEffects(params: ApplyCardEffectsParams): void {
+  const separator = t(params.locale ?? resolveLocale('auto'), 'listSeparator')
+  const baseFontSize = params.fontSize ?? 13
+  const badgeFontSize = Math.max(10, Math.round(baseFontSize * 0.92))
   for (const listing of params.listings) {
     const card = listing.item.element
     if (!listing.isFiltered) {
@@ -82,7 +97,7 @@ export function applyCardEffects(params: ApplyCardEffectsParams): void {
       applyHidden(card)
       continue
     }
-    applyDimmed(card, badgeLabel(listing))
+    applyDimmed(card, badgeLabel(listing, separator), badgeFontSize)
   }
 }
 
@@ -121,8 +136,16 @@ function createButton(action: string, label: string, onClick?: () => void, press
   return button
 }
 
-function formatSummary(stats: PriceStats): string {
-  return `目前有效二手均價：${formatDollar(stats.averagePrice)}｜中位數：${formatDollar(stats.medianPrice)}（有效 ${stats.validCount} 筆｜已自動過濾 ${stats.filteredCount} 筆：假價格 ${stats.breakdown.priceAnomaly} / 已售 ${stats.breakdown.soldStale} / 洗版 ${stats.breakdown.sellerSpam}）`
+function formatSummary(stats: PriceStats, locale: LocaleId): string {
+  return t(locale, 'bannerSummary', {
+    average: formatDollar(stats.averagePrice),
+    median: formatDollar(stats.medianPrice),
+    valid: stats.validCount,
+    filtered: stats.filteredCount,
+    anomaly: stats.breakdown.priceAnomaly,
+    sold: stats.breakdown.soldStale,
+    spam: stats.breakdown.sellerSpam,
+  })
 }
 
 function formatDollar(value: number | null): string {
@@ -130,11 +153,11 @@ function formatDollar(value: number | null): string {
   return `$${new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 }).format(value)}`
 }
 
-function badgeLabel(listing: FilteredListing): string {
-  return listing.reasons.map((reason) => reason.label).join('、')
+function badgeLabel(listing: FilteredListing, separator: string): string {
+  return listing.reasons.map((reason) => reason.label).join(separator)
 }
 
-function applyDimmed(card: HTMLElement, label: string): void {
+function applyDimmed(card: HTMLElement, label: string, badgeFontSize: number): void {
   rememberStyle(card)
   card.style.display = card.getAttribute(PREV_DISPLAY) ?? ''
   card.style.opacity = '0.22'
@@ -143,7 +166,7 @@ function applyDimmed(card: HTMLElement, label: string): void {
     card.style.position = 'relative'
   }
   card.setAttribute(STYLED_ATTR, 'dimmed')
-  upsertBadge(card, label)
+  upsertBadge(card, label, badgeFontSize)
 }
 
 function applyHidden(card: HTMLElement): void {
@@ -180,10 +203,11 @@ function restoreElement(card: HTMLElement): void {
   removeBadge(card)
 }
 
-function upsertBadge(card: HTMLElement, label: string): void {
+function upsertBadge(card: HTMLElement, label: string, badgeFontSize: number): void {
   const existing = findBadge(card)
   if (existing) {
     existing.textContent = label
+    existing.style.font = `${badgeFontSize}px/1.2 system-ui,sans-serif`
     return
   }
   const badge = document.createElement('span')
@@ -198,7 +222,7 @@ function upsertBadge(card: HTMLElement, label: string): void {
     'border-radius:999px',
     'background:#b45309',
     'color:#fff',
-    'font:12px/1.2 system-ui,sans-serif',
+    `font:${badgeFontSize}px/1.2 system-ui,sans-serif`,
     'pointer-events:none',
   ].join(';')
   card.append(badge)
@@ -230,16 +254,16 @@ const BANNER_STYLE = `
     font: 13px/1.45 "PingFang TC", "Noto Sans TC", system-ui, sans-serif;
     box-shadow: 0 2px 8px rgba(15, 23, 42, 0.18);
   }
-  .platform { margin: 0; font-weight: 700; }
+  .platform { margin: 0; font-weight: 700; font-size: 0.92em; }
   .summary { margin: 0; flex: 1 1 240px; }
-  .actions { display: flex; gap: 8px; }
+  .actions { display: flex; flex-wrap: wrap; gap: 8px; }
   button {
     border: 0;
     border-radius: 999px;
     padding: 6px 10px;
     background: #ecfdf5;
     color: #115e59;
-    font: inherit;
+    font: 0.92em/1.45 inherit;
     cursor: pointer;
   }
   button[aria-pressed="true"] { background: #134e4a; color: #ecfdf5; }

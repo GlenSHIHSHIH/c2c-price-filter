@@ -1,9 +1,11 @@
 import { resolveAdapter } from '../adapters/registry'
 import { evaluateListings } from '../core/filterEngine'
+import { platformDisplayName, resolveLocale } from '../i18n'
 import { loadFilterConfig, normalizeFilterConfig, saveFilterConfig, subscribeFilterConfig } from '../storage/config'
 import type { FilterConfig, PlatformId, PriceStats, RuntimeMessage } from '../types'
 import { createPageObserver } from './observer'
 import { applyCardEffects, clearAllEffects, renderBanner } from './renderer'
+import { closeSettingsModal, openSettingsModal } from './settingsModal'
 
 interface PageState {
   config: FilterConfig
@@ -62,7 +64,7 @@ function refresh(): void {
   try {
     renderCurrentPage()
   } catch (error) {
-    console.error('C2C 價格過濾掃描失敗', error)
+    console.error('C2C Price Filter: failed to scan the page', error)
   }
 }
 
@@ -73,7 +75,14 @@ function renderCurrentPage(): void {
   const platformEnabled = adapter ? state.config.platforms[adapter.platformId] : false
   state.platformId = onSearchPage && adapter ? adapter.platformId : null
 
-  if (!adapter || !onSearchPage || !state.config.enabled || !platformEnabled) {
+  if (!adapter || !onSearchPage) {
+    closeSettingsModal()
+    clearAllEffects(document)
+    state.stats = null
+    return
+  }
+
+  if (!state.config.enabled || !platformEnabled) {
     clearAllEffects(document)
     state.stats = null
     return
@@ -83,13 +92,14 @@ function renderCurrentPage(): void {
   state.stats = evaluation.stats
   clearAllEffects(document)
 
+  const locale = resolveLocale(state.config.locale)
   const mountTarget = adapter.getBannerMountTarget(document)
   if (mountTarget) {
     renderBanner({
       mountTarget,
       stats: evaluation.stats,
       config: state.config,
-      platformName: adapter.displayName,
+      platformName: platformDisplayName(locale, adapter.platformId),
       showAll: state.showAll,
       onToggleDisplayMode: () => {
         const displayMode = state.config.displayMode === 'dimmed' ? 'hidden' : 'dimmed'
@@ -102,11 +112,24 @@ function renderCurrentPage(): void {
         state.showAll = !state.showAll
         refresh()
       },
+      onOpenSettings: () => {
+        openSettingsModal({
+          onConfigSaved: (config) => {
+            state.config = config
+            refresh()
+          },
+        })
+      },
     })
   }
 
   if (!state.showAll) {
-    applyCardEffects({ listings: evaluation.listings, displayMode: state.config.displayMode })
+    applyCardEffects({
+      listings: evaluation.listings,
+      displayMode: state.config.displayMode,
+      locale,
+      fontSize: state.config.fontSize,
+    })
   }
 }
 

@@ -1,5 +1,7 @@
+import type { LocalePreference } from '../i18n'
+
 /** 支援的 C2C 平台識別碼 */
-export type PlatformId = 'carousell' | 'shopee' | 'facebook_marketplace'
+export type PlatformId = 'carousell' | 'shopee' | 'facebook_marketplace' | 'coupang'
 
 /** 被過濾商品的呈現方式 */
 export type FilterDisplayMode = 'dimmed' | 'hidden'
@@ -17,7 +19,7 @@ export type FilterReasonCode =
 export interface FilterReason {
   /** 原因代碼 */
   readonly code: FilterReasonCode
-  /** 顯示給使用者的簡短說明 */
+  /** 顯示給使用者的簡短說明，已依設定語系在地化 */
   readonly label: string
   /** 補充細節，例如門檻值或計算依據 */
   readonly detail?: string
@@ -67,8 +69,12 @@ export interface FilterConfig {
   filterSoldWithoutDate: boolean
   /** 同一賣家允許出現的商品數上限，預設為 3 */
   maxListingsPerSeller: number
+  /** UI 字型大小（px，範圍 11–20，預設 13） */
+  fontSize: number
   /** 各平台是否套用過濾 */
   platforms: Record<PlatformId, boolean>
+  /** 介面語系偏好，預設為 auto（跟隨瀏覽器語言）；影響 Popup、橫幅與過濾原因文字 */
+  locale: LocalePreference
 }
 
 /** 經過過濾評估後的商品 */
@@ -129,8 +135,6 @@ export interface EvaluationResult {
 export interface PlatformAdapter {
   /** 平台識別碼 */
   readonly platformId: PlatformId
-  /** 平台顯示名稱 */
-  readonly displayName: string
   /** 網址是否屬於此平台 */
   matches(url: URL): boolean
   /** 網址是否為搜尋結果頁 */

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { carousellAdapter } from '../../src/adapters/carousell'
+import { coupangAdapter } from '../../src/adapters/coupang'
 import { facebookMarketplaceAdapter } from '../../src/adapters/facebookMarketplace'
 import { resolveAdapter } from '../../src/adapters/registry'
 import { shopeeAdapter } from '../../src/adapters/shopee'
@@ -21,6 +22,23 @@ describe('平台網址辨識', () => {
     expect(
       facebookMarketplaceAdapter.isSearchPage(new URL('https://www.facebook.com/marketplace/item/111222333')),
     ).toBe(false)
+
+    expect(resolveAdapter(new URL('https://www.tw.coupang.com/search?q=iphone'))).toBe(coupangAdapter)
+    expect(coupangAdapter.isSearchPage(new URL('https://www.tw.coupang.com/search?q=iphone'))).toBe(true)
+    expect(resolveAdapter(new URL('https://www.tw.coupang.com/np/search?q=iphone'))).toBe(coupangAdapter)
+    expect(coupangAdapter.isSearchPage(new URL('https://www.tw.coupang.com/np/search?q=iphone'))).toBe(true)
+    expect(resolveAdapter(new URL('https://tw.coupang.com/np/categories/123'))).toBe(coupangAdapter)
+    expect(coupangAdapter.isSearchPage(new URL('https://tw.coupang.com/np/categories/123'))).toBe(true)
+    expect(resolveAdapter(new URL('https://www.tw.coupang.com/products/HARIO-V60-638175705677879'))).toBe(
+      coupangAdapter,
+    )
+    expect(coupangAdapter.isSearchPage(new URL('https://www.tw.coupang.com/products/HARIO-V60-638175705677879'))).toBe(
+      false,
+    )
+    expect(resolveAdapter(new URL('https://www.tw.coupang.com/vp/products/123456'))).toBe(coupangAdapter)
+    expect(coupangAdapter.isSearchPage(new URL('https://www.tw.coupang.com/vp/products/123456'))).toBe(false)
+    expect(coupangAdapter.matches(new URL('https://notcoupang.com'))).toBe(false)
+
     expect(resolveAdapter(new URL('https://example.com/search'))).toBeNull()
     expect(carousellAdapter.matches(new URL('https://notcarousell.com/search'))).toBe(false)
   })
@@ -135,6 +153,86 @@ describe('Facebook Marketplace 解析', () => {
       price: 80,
       sellerId: null,
       isSold: true,
+    })
+  })
+})
+
+describe('Coupang 酷澎解析', () => {
+  it('抽出商品價格與標題、去重同卡片多組商品連結，並辨識缺貨', () => {
+    document.body.innerHTML = `
+      <ul>
+        <li>
+          <a href="https://www.tw.coupang.com/vp/products/123456?itemId=111">
+            <img alt="無線滑鼠 靜音版" />
+          </a>
+          <a href="https://www.tw.coupang.com/vp/products/123456?itemId=111">
+            <h3>無線滑鼠 靜音版</h3>
+          </a>
+          <span>$499</span>
+        </li>
+        <li>
+          <a href="/vp/products/789012?vendorItemId=222">
+            <div>機械鍵盤</div>
+            <span>NT$1,890</span>
+            <span>缺貨</span>
+          </a>
+        </li>
+      </ul>
+    `
+
+    const listings = coupangAdapter.extractListings(document)
+    expect(listings).toHaveLength(2)
+    expect(listings[0]).toMatchObject({
+      id: '123456',
+      platform: 'coupang',
+      title: '無線滑鼠 靜音版',
+      price: 499,
+      sellerId: null,
+      sellerName: null,
+      isSold: false,
+    })
+    expect(listings[1]).toMatchObject({
+      id: '789012',
+      platform: 'coupang',
+      title: '機械鍵盤',
+      price: 1890,
+      sellerId: null,
+      sellerName: null,
+      isSold: true,
+    })
+    expect(listings[0]?.element.tagName).toBe('LI')
+    expect(coupangAdapter.getBannerMountTarget(document)).toBe(document.body)
+  })
+
+  it('支援台灣站 /products/{slug}-{id} 網址、跳過刪除線原價並忽略品牌館連結', () => {
+    document.body.innerHTML = `
+      <ul>
+        <li>
+          <a href="https://www.tw.coupang.com/np/products/brand-shop?brandId=99">HARIO 品牌館</a>
+          <a href="https://www.tw.coupang.com/products/HARIO-V60-%E6%BF%BE%E6%9D%AF-638175705677879?itemId=111&vendorItemId=222">
+            <h3>HARIO V60 濾杯</h3>
+          </a>
+          <del>$380</del>
+          <s>$350</s>
+          <span class="sales-price">$134</span>
+        </li>
+        <li>
+          <a href="https://www.tw.coupang.com/np/products/brand-shop?brandId=100">純品牌館導流</a>
+          <span>$999</span>
+        </li>
+      </ul>
+    `
+
+    const listings = coupangAdapter.extractListings(document)
+    expect(listings).toHaveLength(1)
+    expect(listings[0]).toMatchObject({
+      id: '638175705677879',
+      platform: 'coupang',
+      title: 'HARIO V60 濾杯',
+      price: 134,
+      sellerId: null,
+      sellerName: null,
+      isSold: false,
     })
   })
 })

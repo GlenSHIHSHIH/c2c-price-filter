@@ -4,7 +4,6 @@ import { buildListing, climbToCard, collectAnchors, getPageBannerMount, pathname
 /** 旋轉拍賣頁面轉接器 */
 export const carousellAdapter: PlatformAdapter = {
   platformId: 'carousell',
-  displayName: '旋轉拍賣',
   matches(url: URL): boolean {
     const host = url.hostname.toLowerCase()
     return host === 'carousell.com' || host.endsWith('.carousell.com')

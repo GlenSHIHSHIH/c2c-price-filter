@@ -1,6 +1,6 @@
 # C2C 價格過濾 (c2c-price-filter)
 
-在旋轉拍賣、蝦皮與 Facebook Marketplace 的二手搜尋頁，過濾異常價格、過期已售出與同賣家洗版，並在頁頂顯示這一頁剩下的均價與中位數。
+在旋轉拍賣、蝦皮、Facebook Marketplace 與 Coupang 酷澎的商品搜尋頁，過濾異常價格、過期已售出與同賣家洗版，並在頁頂顯示這一頁剩下的均價與中位數。
 
 現有比價工具多半只做新品目錄價。二手搜尋頁的噪音不一樣：1 元起標引流、99999 這類占位假價、已售出仍留在結果裡，以及同一賣家連續洗版。這個擴充功能只處理這個缺口。解析、過濾與統計都在瀏覽器本機完成，不把頁面內容送到開發者的伺服器。
 
@@ -21,11 +21,11 @@
    - Header 顯示目前版號（例如 `v0.1.0`）。「檢查更新」只在按下按鈕時查詢 GitHub Releases。
    - Popup 底部有 Ko-fi 贊助卡。咖啡杯圖示是本機 SVG，由 DOM API 建立。
 
-預設設定：啟用過濾、半透明、最低價 `10`、最高價 `99999`、IQR 離群值開啟（至少 5 筆有效價格才計算）、已售保留 `3` 天、過濾沒有日期的已售出、同賣家上限 `3`、三個平台都開啟。
+預設設定：啟用過濾、半透明、最低價 `10`、最高價 `99999`、IQR 離群值開啟（至少 5 筆有效價格才計算）、已售保留 `3` 天、過濾沒有日期的已售出、同賣家上限 `3`、四個平台都開啟。
 
 ## 支援平台與限制
 
-Content Script 只注入 `public/manifest.json` 的這 5 條 `matches`：
+Content Script 只注入 `public/manifest.json` 的這 7 條 `matches`：
 
 | 匹配 | 平台 |
 | :--- | :--- |
@@ -34,16 +34,19 @@ Content Script 只注入 `public/manifest.json` 的這 5 條 `matches`：
 | `https://shopee.tw/*` | 蝦皮台灣 |
 | `https://www.facebook.com/marketplace*` | Facebook Marketplace 桌面版 |
 | `https://m.facebook.com/marketplace*` | Facebook Marketplace 行動版 |
+| `https://www.tw.coupang.com/*` | Coupang 酷澎台灣站 |
+| `https://tw.coupang.com/*` | Coupang 酷澎台灣站（根網域） |
 
 | 平台 | 搜尋頁怎麼認 | 賣家怎麼認 | 限制 |
 | :--- | :--- | :--- | :--- |
 | 旋轉拍賣 | 主機為 `carousell.com` 或其子網域，且路徑不是商品頁 `/p/...` | 卡片內指向 `/u/{seller}` 的連結 | Manifest 只授權 `tw.carousell.com` 與 `carousell.com`。其他國家子網域即使轉接器認得，也不會被注入 |
 | 蝦皮 | 主機為 `shopee.tw`（含子網域），且網址解不出單一商品身份時視為搜尋頁 | 從商品網址解析 `shopId`，當作 `sellerId` | 只支援 `shopee.tw`。現代網址 `-i.{shopId}.{itemId}` 與舊網址 `/product/{shopId}/{itemId}` 都會解析。商品詳情頁不掛橫幅、不過濾 |
 | Facebook Marketplace | `www.facebook.com` 或 `m.facebook.com`，路徑在 `/marketplace` 底下，且不是單一商品頁 `/marketplace/item/...` | 搜尋卡片通常沒有賣家 id。沒有 `sellerId` 時，用正規化標題（只留字母與數字、長度至少 4）把重複洗版歸成同一組 | 賣家身份是標題近似，不是帳號 id。只處理 Marketplace 路徑，不注入整個 facebook.com |
+| Coupang 酷澎 | 主機為 `tw.coupang.com` 或其子網域（如 `www.tw.coupang.com`），且路徑不是商品頁 `/products/...` 或 `/vp/products/...` | 搜尋卡片通常沒有賣家 id。沒有 `sellerId` 時，用正規化標題（只留字母與數字、長度至少 4）把重複洗版歸成同一組 | Manifest 只授權 `www.tw.coupang.com/*` 與 `tw.coupang.com/*`。商品詳情頁（`/products/...`、`/vp/products/...`）不掛橫幅、不過濾；抓價會跳過 `<del>` / `<s>` 原價並忽略 `/np/products/brand-shop` 品牌館連結 |
 
 其他限制：
 
-- 商品詳情頁（旋轉拍賣 `/p/...`、蝦皮單一商品網址、Marketplace `/marketplace/item/...`）會清掉效果，不顯示橫幅。
+- 商品詳情頁（旋轉拍賣 `/p/...`、蝦皮單一商品網址、Marketplace `/marketplace/item/...`、Coupang `/products/...` 與 `/vp/products/...`）會清掉效果，不顯示橫幅。
 - 價格、售出狀態與相對時間都從頁面上公開的卡片文字解析。網站改版後，選擇器或文案一變就可能抓不到。
 - 行情數字只代表目前這一頁過濾後剩下的標價，不能當成成交均價或投資建議。
 - 沒有帳號系統、沒有分析 SDK、沒有遠端程式碼。設定只放在 `chrome.storage.sync` 的鍵 `c2cPriceFilterConfig`。
@@ -56,7 +59,7 @@ Content Script 只注入 `public/manifest.json` 的這 5 條 `matches`：
 
 ### 2. GitHub Releases 手動載入
 
-1. 到 [Releases](https://github.com/GlenSHIHSHIH/c2c-price-filter/releases) 下載 `c2c-price-filter-v<version>.zip`（目前為 `c2c-price-filter-v0.1.0.zip`）。
+1. 到 [Releases](https://github.com/GlenSHIHSHIH/c2c-price-filter/releases) 下載 `c2c-price-filter-v<version>.zip`（目前為 `c2c-price-filter-v0.2.0.zip`）。
 2. 解壓 zip。解壓後的資料夾根目錄要直接看得到 `manifest.json`。
 3. 打開 `chrome://extensions/`。
 4. 開啟右上角「開發人員模式」。
@@ -70,7 +73,7 @@ Content Script 只注入 `public/manifest.json` 的這 5 條 `matches`：
 
 `package.json` 的 `version` 與 `public/manifest.json` 的 `version` 必須相同。`pnpm run zip` 會再讀取建置後的 `dist/manifest.json`，三者不一致就會中止打包。
 
-Popup 以 `chrome.runtime.getManifest().version` 顯示目前版號。若讀不到，徽章回退為 `v0.1.0`。按下「檢查更新」才會請求 GitHub Releases API，比對 `major.minor.patch` 後顯示已是最新、有新版本，或連線失敗。檢查期間按鈕會停用並顯示「檢查中…」。
+Popup 以 `chrome.runtime.getManifest().version` 顯示目前版號。若讀不到，徽章回退為 `v0.2.0`。按下「檢查更新」才會請求 GitHub Releases API，比對 `major.minor.patch` 後顯示已是最新、有新版本，或連線失敗。檢查期間按鈕會停用並顯示「檢查中…」。
 
 推送 `v*` tag，或手動執行 `.github/workflows/release.yml` 時，GitHub Actions 會：
 
@@ -108,7 +111,7 @@ pnpm run zip
 `pnpm run zip` 會在專案根目錄產出 `c2c-price-filter-v<version>.zip`。檔名版號來自 `package.json`。zip 在 `dist/` 裡打包，所以 `manifest.json` 位於 zip 根目錄，不會多包一層 `dist/`。
 
 ```bash
-unzip -l c2c-price-filter-v0.1.0.zip
+unzip -l c2c-price-filter-v0.2.0.zip
 ```
 
 清單應直接看得到 `manifest.json`、`content.js`、`icons/`、`popup/`。
@@ -127,8 +130,8 @@ Popup 裡的咖啡杯是套件內的 SVG，只有點擊連結時才會打開上�
 
 ### 1. 單一用途說明（Single purpose description）
 
-在 C2C 二手拍賣搜尋頁面（旋轉拍賣、蝦皮、Facebook Marketplace）自動過濾異常價格、陳舊已售出與同賣家洗版商品，並在頁面頂部即時計算有效商品的均價與中位數。
-On C2C secondhand marketplace search pages (Carousell, Shopee, and Facebook Marketplace), filter abnormal prices, stale sold items, and repeated seller spam, and display the real-time average and median of the remaining prices at the top of the page.
+在搜尋頁面（旋轉拍賣、蝦皮、Facebook Marketplace、Coupang 酷澎）自動過濾異常價格、陳舊已售出與同賣家洗版商品，並在頁面頂部即時計算有效商品的均價與中位數。
+On marketplace and shopping search pages (Carousell, Shopee, Facebook Marketplace, and Coupang), filter abnormal prices, stale sold items, and repeated seller spam, and display the real-time average and median of the remaining prices at the top of the page.
 
 ### 2. `storage` 權限理由（`chrome.storage.sync`）
 
@@ -140,10 +143,10 @@ Used to persist the user's filter preferences (price thresholds, sold-item age l
 僅在使用者點擊擴充功能彈出視窗（Popup）調整過濾條件或開關時，將最新設定同步傳送至目前作用中的拍賣分頁並即時重新套用過濾，不會在背景存取其他分頁。
 Used only when the user opens the extension popup and changes a filter or toggle, to send the updated configuration to the currently active marketplace tab so the page reapplies the filter immediately. Other tabs are not read in the background.
 
-### 4. Host permissions 理由（5 個 matches）
+### 4. Host permissions 理由（7 個 matches）
 
-host 範圍與 Content Script 的 matches 一對一，只有以下 5 條，沒有 `<all_urls>`：`https://tw.carousell.com/*`、`https://carousell.com/*`、`https://shopee.tw/*`、`https://www.facebook.com/marketplace*`、`https://m.facebook.com/marketplace*`。擴充功能只在這些二手拍賣搜尋頁讀取頁面上公開的商品卡片標題、價格、賣家與售出狀態，在本機完成過濾與行情統計並插入頁頂統計橫幅，不把頁面資料傳到外部伺服器。
-Host access matches the content script list one to one. There is no `<all_urls>`. The five patterns are `https://tw.carousell.com/*`, `https://carousell.com/*`, `https://shopee.tw/*`, `https://www.facebook.com/marketplace*`, and `https://m.facebook.com/marketplace*`. On those secondhand search pages the extension reads publicly visible listing title, price, seller, and sold status, filters them locally, and inserts the statistics banner. Page data is not sent to an external server.
+host 範圍與 Content Script 的 matches 一對一，只有以下 7 條，沒有 `<all_urls>`：`https://tw.carousell.com/*`、`https://carousell.com/*`、`https://shopee.tw/*`、`https://www.facebook.com/marketplace*`、`https://m.facebook.com/marketplace*`、`https://www.tw.coupang.com/*`、`https://tw.coupang.com/*`。擴充功能只在這些搜尋與列表頁讀取頁面上公開的商品卡片標題、價格、賣家與售出狀態，在本機完成過濾與行情統計並插入頁頂統計橫幅，不把頁面資料傳到外部伺服器。
+Host access matches the content script list one to one. There is no `<all_urls>`. The seven patterns are `https://tw.carousell.com/*`, `https://carousell.com/*`, `https://shopee.tw/*`, `https://www.facebook.com/marketplace*`, `https://m.facebook.com/marketplace*`, `https://www.tw.coupang.com/*`, and `https://tw.coupang.com/*`. On those search pages the extension reads publicly visible listing title, price, seller, and sold status, filters them locally, and inserts the statistics banner. Page data is not sent to an external server.
 
 ### 5. 遠端程式碼與資料使用（Remote code and data usage）
 
@@ -161,3 +164,26 @@ Data usage: leave every data-collection type unchecked, including personally ide
 
 最後勾選「我聲明我的資料使用情形遵守《Chrome 線上應用程式商店開發人員計畫政策》」。
 Then check the certification: I certify that my data usage complies with the Chrome Web Store Developer Program Policies.
+
+## 多國語系支援（10 Languages & RTL）
+
+本擴充功能內建 **10 種介面語系**（含阿拉伯文 RTL 版面），涵蓋 Chrome 商店資訊（`public/_locales/*/messages.json`）、Popup 設定面板、頁頂統計橫幅與卡片過濾原因標籤：
+
+| 語系代碼 | 顯示名稱 | 備註 |
+| :--- | :--- | :--- |
+| `en` | English | 預設回退語系與 Chrome `default_locale` |
+| `zh-TW` | 繁體中文 | `zh-TW` / `zh-HK` / `zh-MO` / `zh-Hant` 自動對應 |
+| `zh-CN` | 简体中文 | `zh` / `zh-CN` / `zh-SG` / `zh-Hans` 自動對應 |
+| `es` | Español | 西班牙文 |
+| `hi` | हिन्दी | 印地文 |
+| `ar` | العربية | 阿拉伯文（自動啟用 `dir="rtl"` 由右至左排版） |
+| `pt-BR` | Português (Brasil) | 巴西葡萄牙文（所有 `pt*` 標籤自動對應） |
+| `fr` | Français | 法文 |
+| `ru` | Русский | 俄文 |
+| `ja` | 日本語 | 日文 |
+
+### 語系切換方式
+
+1. **自動偵測（`auto`，預設值）**：開啟擴充功能時依序讀取 `chrome.i18n.getUILanguage()` 與 `navigator.language` 解析對應語系，未命中支援清單時回退至 `en`。
+2. **Popup 手動切換**：於 Popup 頂端的「語言 / Language」下拉選單選擇任一語系後，設定會立即寫入 `chrome.storage.sync`（`FilterConfig.locale`），Popup 介面、`<html lang>` / `dir`（含 RTL）與當前分頁的統計橫幅／過濾原因會即時切換，無須重新開啟視窗。
+

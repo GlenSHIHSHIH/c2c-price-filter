@@ -88,7 +88,7 @@ function findPriceText(card: HTMLElement): string {
   let best: PriceCandidate | null = null
   const elements: Element[] = [card, ...card.querySelectorAll('*')]
   for (const element of elements) {
-    if (element.closest(EXTENSION_UI_SELECTOR)) continue
+    if (element.closest(EXTENSION_UI_SELECTOR) || element.closest('del, s')) continue
     const text = (element.textContent ?? '').replace(/\s+/g, ' ').trim()
     const context = (element.parentElement?.textContent ?? text).replace(/\s+/g, ' ')
     const score = scorePrice(text, context)
@@ -157,7 +157,7 @@ function textLines(card: HTMLElement): string[] {
 function findListedDays(card: HTMLElement): number | null {
   const elements: Element[] = [card, ...card.querySelectorAll('*')]
   for (const element of elements) {
-    if (element.closest(EXTENSION_UI_SELECTOR)) continue
+    if (element.closest(EXTENSION_UI_SELECTOR) || element.closest('del, s')) continue
     const text = (element.textContent ?? '').replace(/\s+/g, ' ').trim()
     if (text === '' || text.length > 32 || !TIME_HINT.test(text)) continue
     const days = parseRelativeDaysAgo(text)
